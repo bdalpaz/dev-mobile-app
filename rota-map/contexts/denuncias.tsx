@@ -9,7 +9,8 @@ export type NovaDenuncia = {
   numero: string;
   complemento: string;
   bairro: string;
-  foto: boolean;
+  /** URI local da foto, se a pessoa anexou. Com backend, é o arquivo a enviar. */
+  fotoUri?: string;
 };
 
 type ContextoDenuncias = {
@@ -61,7 +62,10 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
         data,
         status: 'analise',
         descricao: '',
-        foto: nova.foto,
+        // Na maquete a foto fica só como URI local. Com backend, o arquivo sobe
+        // aqui (upload) e `fotoUri` passa a ser a URL devolvida pelo servidor.
+        foto: Boolean(nova.fotoUri),
+        fotoUri: nova.fotoUri,
         minha: true,
         historico: [
           { etapa: 'Denúncia recebida', data, concluida: true },

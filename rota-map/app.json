@@ -36,6 +36,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#F3C912"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Rota Map acessa suas fotos para você anexar uma imagem do local denunciado.",
+          "cameraPermission": "O Rota Map usa a câmera para você fotografar o local denunciado.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

@@ -26,6 +26,11 @@ export type Denuncia = {
   /** Se a pessoa anexou fotografia ao registrar. */
   foto: boolean;
   /**
+   * URI local da foto anexada no app. Os dados de exemplo não têm: neles
+   * `foto` verdadeiro mostra o espaço reservado. Com backend, vira a URL da imagem.
+   */
+  fotoUri?: string;
+  /**
    * Se foi a pessoa logada que registrou. O mapa mostra as denúncias de toda a
    * cidade; a aba Denúncias e o perfil, só as dela. Com backend vira o id do autor.
    */

@@ -1,4 +1,5 @@
 import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -41,7 +42,17 @@ export default function DetalheDenuncia() {
         <Text style={styles.protocolo}>Protocolo #{denuncia.protocolo}</Text>
       </View>
 
-      {denuncia.foto ? (
+      {denuncia.fotoUri ? (
+        <Image
+          source={{ uri: denuncia.fotoUri }}
+          style={styles.foto}
+          contentFit="cover"
+          transition={150}
+          accessible
+          accessibilityLabel={`Fotografia do local denunciado: ${denuncia.problema}, ${denuncia.rua}, ${denuncia.numero}`}
+        />
+      ) : denuncia.foto ? (
+        // Denúncias de exemplo têm foto, mas não o arquivo: fica o espaço reservado.
         <View style={styles.foto} accessible accessibilityLabel="Fotografia do local denunciado">
           <Feather name="image" size={64} color={Cores.branco} />
           <Text style={styles.fotoTexto}>Foto enviada pela pessoa denunciante</Text>

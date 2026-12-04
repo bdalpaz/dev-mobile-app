@@ -32,7 +32,8 @@ export default function NovaDenuncia() {
   const { registrar } = useDenuncias();
   const [bairro, setBairro] = useState<string | null>(null);
   const [campos, setCampos] = useState<CamposEndereco>(VAZIO);
-  const [foto, setFoto] = useState(false);
+  /** URI local da foto (câmera ou galeria). Só em memória até existir backend. */
+  const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [erros, setErros] = useState<Erros>({});
 
   /** Corrigir um campo apaga o erro dele; os outros esperam o próximo envio. */
@@ -55,7 +56,7 @@ export default function NovaDenuncia() {
     setErros(encontrados);
     if (Object.keys(encontrados).length > 0 || !bairro) return;
 
-    const denuncia = registrar({ ...campos, bairro, foto });
+    const denuncia = registrar({ ...campos, bairro, fotoUri: fotoUri ?? undefined });
     router.replace({ pathname: '/denuncia/sucesso', params: { id: denuncia.id } });
   }
 
@@ -73,9 +74,9 @@ export default function NovaDenuncia() {
       </View>
 
       <View style={styles.bloco}>
-        <PhotoUpload onPress={() => setFoto(true)} />
+        <PhotoUpload uri={fotoUri} onChange={setFotoUri} />
         <Text style={styles.confirmacao}>
-          {foto ? 'Fotografia anexada.' : 'Fotografia opcional, mas ajuda a vistoria.'}
+          {fotoUri ? 'Fotografia anexada.' : 'Fotografia opcional, mas ajuda a vistoria.'}
         </Text>
       </View>
 
