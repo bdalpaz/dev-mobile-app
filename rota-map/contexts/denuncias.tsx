@@ -1,4 +1,4 @@
-import { ReactNode, createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { ReactNode, createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 import { centroDoBairro } from '@/constants/bairros';
 import { DENUNCIAS_INICIAIS, Denuncia, StatusDenuncia } from '@/constants/denuncias';
@@ -48,13 +48,21 @@ function proximoProtocolo(lista: Denuncia[]) {
  */
 export function DenunciasProvider({ children }: { children: ReactNode }) {
   const [todas, setTodas] = useState<Denuncia[]>(DENUNCIAS_INICIAIS);
+  /**
+   * Cópia sempre atual da lista. `registrar` precisa devolver a denúncia na
+   * hora, então não dá para calcular id e protocolo dentro do `setTodas`; e o
+   * `todas` do último render não enxerga uma chamada feita logo antes, o que
+   * gerava id e protocolo repetidos em dois registros seguidos.
+   */
+  const atual = useRef(todas);
 
   const registrar = useCallback(
     (nova: NovaDenuncia) => {
+      const lista = atual.current;
       const data = hoje();
       const denuncia: Denuncia = {
-        id: String(Math.max(0, ...todas.map((item) => Number(item.id))) + 1),
-        protocolo: proximoProtocolo(todas),
+        id: String(Math.max(0, ...lista.map((item) => Number(item.id))) + 1),
+        protocolo: proximoProtocolo(lista),
         problema: nova.problema.trim(),
         rua: nova.rua.trim(),
         numero: nova.numero.trim(),
@@ -78,10 +86,11 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
           { etapa: 'Obra concluída', data: null, concluida: false },
         ],
       };
-      setTodas((anteriores) => [denuncia, ...anteriores]);
+      atual.current = [denuncia, ...lista];
+      setTodas(atual.current);
       return denuncia;
     },
-    [todas]
+    []
   );
 
   const valor = useMemo<ContextoDenuncias>(

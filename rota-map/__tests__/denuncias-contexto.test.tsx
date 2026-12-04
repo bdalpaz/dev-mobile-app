@@ -222,13 +222,9 @@ describe('contexto de denúncias: registrar', () => {
     expect(contexto.result.current.buscar(criada.id)).toEqual(criada);
   });
 
-  // BUG (baixa gravidade): `registrar` calcula id e protocolo a partir de
-  // `todas` capturado no último render. Duas chamadas no mesmo ciclo (antes de
-  // o React renderizar de novo) geram o mesmo id e o mesmo protocolo. Na tela
-  // atual é difícil acontecer, mas com backend ou envio em lote vira duplicata.
-  // Quando o contexto passar a calcular dentro do `setTodas`, troque
-  // `test.failing` por `test`.
-  test.failing('duas denúncias registradas no mesmo ciclo recebem ids e protocolos diferentes', async () => {
+  // Regressão: id e protocolo vinham do `todas` do último render, e duas
+  // chamadas no mesmo ciclo saíam com valores repetidos.
+  test('duas denúncias registradas no mesmo ciclo recebem ids e protocolos diferentes', async () => {
     const contexto = await montarContexto();
     const criadas: Denuncia[] = [];
 
