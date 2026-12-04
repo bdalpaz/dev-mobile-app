@@ -11,13 +11,13 @@ import { BackLink } from '@/components/molecules/BackLink';
 import { InfoList } from '@/components/molecules/InfoList';
 import { StatusTimeline } from '@/components/molecules/StatusTimeline';
 import { AppScreen } from '@/components/organisms/AppScreen';
-import { buscarDenuncia } from '@/constants/denuncias';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
+import { useDenuncias } from '@/contexts/denuncias';
 
 export default function DetalheDenuncia() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const denuncia = buscarDenuncia(id);
+  const denuncia = useDenuncias().buscar(id);
 
   if (!denuncia) {
     return (
@@ -41,10 +41,16 @@ export default function DetalheDenuncia() {
         <Text style={styles.protocolo}>Protocolo #{denuncia.protocolo}</Text>
       </View>
 
-      <View style={styles.foto} accessible accessibilityLabel="Fotografia do local denunciado">
-        <Feather name="image" size={64} color={Cores.branco} />
-        <Text style={styles.fotoTexto}>Foto enviada pela pessoa denunciante</Text>
-      </View>
+      {denuncia.foto ? (
+        <View style={styles.foto} accessible accessibilityLabel="Fotografia do local denunciado">
+          <Feather name="image" size={64} color={Cores.branco} />
+          <Text style={styles.fotoTexto}>Foto enviada pela pessoa denunciante</Text>
+        </View>
+      ) : (
+        <Card>
+          <Text style={styles.semFoto}>Denúncia registrada sem fotografia.</Text>
+        </Card>
+      )}
 
       <View style={styles.bloco}>
         <SectionTitle>Local</SectionTitle>
@@ -52,6 +58,9 @@ export default function DetalheDenuncia() {
           <InfoList
             dados={[
               { rotulo: 'Rua', valor: `${denuncia.rua}, ${denuncia.numero}` },
+              ...(denuncia.complemento
+                ? [{ rotulo: 'Complemento', valor: denuncia.complemento }]
+                : []),
               { rotulo: 'Bairro', valor: denuncia.bairro },
               { rotulo: 'Registro', valor: denuncia.data },
             ]}
@@ -59,12 +68,14 @@ export default function DetalheDenuncia() {
         </Card>
       </View>
 
-      <View style={styles.bloco}>
-        <SectionTitle>Descrição</SectionTitle>
-        <Card>
-          <BodyText>{denuncia.descricao}</BodyText>
-        </Card>
-      </View>
+      {denuncia.descricao ? (
+        <View style={styles.bloco}>
+          <SectionTitle>Descrição</SectionTitle>
+          <Card>
+            <BodyText>{denuncia.descricao}</BodyText>
+          </Card>
+        </View>
+      ) : null}
 
       <View style={styles.bloco}>
         <SectionTitle>Andamento</SectionTitle>
@@ -91,6 +102,7 @@ const styles = StyleSheet.create({
     gap: Espaco.sm,
   },
   fotoTexto: { fontFamily: Fontes.corpo, fontSize: 12, color: Cores.branco },
+  semFoto: { fontFamily: Fontes.corpo, fontSize: 14, color: Cores.placeholder, textAlign: 'center' },
   bloco: { gap: Espaco.sm },
   centralizado: { textAlign: 'center' },
 });

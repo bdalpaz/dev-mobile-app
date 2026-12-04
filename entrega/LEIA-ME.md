@@ -70,10 +70,14 @@ npx expo start
 
 Expo SDK 54 · React Native 0.81 · TypeScript · Expo Router 6.
 
-## As 8 telas
+## As 13 telas
 
 `login` · `cadastro` · `mapa` · `nova denúncia` · `protocolo` · `minhas denúncias`
-· `detalhe da denúncia` · `perfil`
+· `detalhe da denúncia` · `perfil` · `dados pessoais` · `notificações` · `acessibilidade`
+· `termos de uso` · `sobre`
+
+Uma denúncia registrada no app entra na contagem do mapa, na lista e no perfil
+enquanto o app estiver aberto; ao fechá-lo, os dados voltam aos de exemplo.
 
 A abertura do app redireciona para o login; depois de entrar, as abas
 **Mapa · Denúncias · Perfil** ficam sempre disponíveis.

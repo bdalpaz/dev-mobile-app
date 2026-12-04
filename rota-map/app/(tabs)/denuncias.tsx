@@ -7,21 +7,22 @@ import { Title } from '@/components/atoms/Title';
 import { ReportCard } from '@/components/molecules/ReportCard';
 import { FiltroStatus, StatusFilter } from '@/components/molecules/StatusFilter';
 import { AppScreen } from '@/components/organisms/AppScreen';
-import { DENUNCIAS } from '@/constants/denuncias';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
+import { useDenuncias } from '@/contexts/denuncias';
 
 export default function Denuncias() {
   const router = useRouter();
+  const { minhas } = useDenuncias();
   const [filtro, setFiltro] = useState<FiltroStatus>(null);
 
   const lista = useMemo(
-    () => (filtro ? DENUNCIAS.filter((denuncia) => denuncia.status === filtro) : DENUNCIAS),
-    [filtro]
+    () => (filtro ? minhas.filter((denuncia) => denuncia.status === filtro) : minhas),
+    [filtro, minhas]
   );
 
   return (
     <AppScreen>
-      <Title>DENÚNCIAS</Title>
+      <Title>MINHAS DENÚNCIAS</Title>
       <View style={styles.bloco}>
         <StatusFilter value={filtro} onChange={setFiltro} />
         <Text style={styles.contagem}>
@@ -31,7 +32,9 @@ export default function Denuncias() {
 
       {lista.length === 0 ? (
         <Card>
-          <Text style={styles.vazio}>Nenhuma denúncia nesta situação.</Text>
+          <Text style={styles.vazio}>
+            {filtro ? 'Nenhuma denúncia sua nesta situação.' : 'Você ainda não registrou denúncias.'}
+          </Text>
         </Card>
       ) : (
         <View style={styles.lista}>

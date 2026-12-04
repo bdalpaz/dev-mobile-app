@@ -7,15 +7,16 @@ import { PrimaryButton } from '@/components/atoms/PrimaryButton';
 import { NeighborhoodSelect } from '@/components/molecules/NeighborhoodSelect';
 import { StatTiles } from '@/components/molecules/StatTiles';
 import { AppScreen } from '@/components/organisms/AppScreen';
-import { DENUNCIAS, contarPorStatus } from '@/constants/denuncias';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
+import { contarPorStatus, useDenuncias } from '@/contexts/denuncias';
 
 export default function Mapa() {
   const router = useRouter();
+  const { todas } = useDenuncias();
   const [bairro, setBairro] = useState<string | null>(null);
 
   const noBairro = bairro
-    ? DENUNCIAS.filter((denuncia) => denuncia.bairro === bairro).length
+    ? todas.filter((denuncia) => denuncia.bairro === bairro).length
     : null;
 
   return (
@@ -42,9 +43,9 @@ export default function Mapa() {
 
       <StatTiles
         dados={[
-          { valor: DENUNCIAS.length, rotulo: 'Denúncias\nno mapa' },
-          { valor: contarPorStatus('execucao'), rotulo: 'Em\nexecução' },
-          { valor: contarPorStatus('resolvida'), rotulo: 'Já\nresolvidas' },
+          { valor: todas.length, rotulo: 'Denúncias\nna cidade' },
+          { valor: contarPorStatus(todas, 'execucao'), rotulo: 'Em\nexecução' },
+          { valor: contarPorStatus(todas, 'resolvida'), rotulo: 'Já\nresolvidas' },
         ]}
       />
 

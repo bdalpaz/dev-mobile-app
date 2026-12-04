@@ -2,19 +2,64 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ErrorText } from '@/components/atoms/ErrorText';
 import { PrimaryButton } from '@/components/atoms/PrimaryButton';
 import { Title } from '@/components/atoms/Title';
 import { BackLink } from '@/components/molecules/BackLink';
 import { NeighborhoodSelect } from '@/components/molecules/NeighborhoodSelect';
 import { PhotoUpload } from '@/components/molecules/PhotoUpload';
-import { ReportForm } from '@/components/molecules/ReportForm';
+import { CamposEndereco, ReportForm } from '@/components/molecules/ReportForm';
 import { AppScreen } from '@/components/organisms/AppScreen';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
+import { useDenuncias } from '@/contexts/denuncias';
+
+type Campo = keyof CamposEndereco | 'bairro';
+type Erros = Partial<Record<Campo, string>>;
+
+const VAZIO: CamposEndereco = { problema: '', rua: '', numero: '', complemento: '' };
+
+function validar(bairro: string | null, campos: CamposEndereco): Erros {
+  const erros: Erros = {};
+  if (!bairro) erros.bairro = 'Escolha o bairro do problema.';
+  if (!campos.problema.trim()) erros.problema = 'Diga qual é o problema.';
+  if (!campos.rua.trim()) erros.rua = 'Informe a rua.';
+  if (!campos.numero.trim()) erros.numero = 'Informe o número mais próximo.';
+  return erros;
+}
 
 export default function NovaDenuncia() {
   const router = useRouter();
+  const { registrar } = useDenuncias();
   const [bairro, setBairro] = useState<string | null>(null);
-  const [fotoEnviada, setFotoEnviada] = useState(false);
+  const [campos, setCampos] = useState<CamposEndereco>(VAZIO);
+  const [foto, setFoto] = useState(false);
+  const [erros, setErros] = useState<Erros>({});
+
+  /** Corrigir um campo apaga o erro dele; os outros esperam o próximo envio. */
+  function limparErro(campo: Campo) {
+    setErros(({ [campo]: _removido, ...resto }) => resto);
+  }
+
+  function alterarCampo(campo: keyof CamposEndereco, valor: string) {
+    setCampos((anteriores) => ({ ...anteriores, [campo]: valor }));
+    limparErro(campo);
+  }
+
+  function alterarBairro(valor: string) {
+    setBairro(valor);
+    limparErro('bairro');
+  }
+
+  function concluir() {
+    const encontrados = validar(bairro, campos);
+    setErros(encontrados);
+    if (Object.keys(encontrados).length > 0 || !bairro) return;
+
+    const denuncia = registrar({ ...campos, bairro, foto });
+    router.replace({ pathname: '/denuncia/sucesso', params: { id: denuncia.id } });
+  }
+
+  const quantidadeErros = Object.keys(erros).length;
 
   return (
     <AppScreen>
@@ -22,18 +67,28 @@ export default function NovaDenuncia() {
       <Title>DENÚNCIA</Title>
 
       <View style={styles.bloco}>
-        <NeighborhoodSelect value={bairro} onChange={setBairro} />
-        <ReportForm />
+        <NeighborhoodSelect value={bairro} onChange={alterarBairro} />
+        {erros.bairro ? <ErrorText>{erros.bairro}</ErrorText> : null}
+        <ReportForm valores={campos} onChange={alterarCampo} erros={erros} />
       </View>
 
       <View style={styles.bloco}>
-        <PhotoUpload onPress={() => setFotoEnviada(true)} />
-        {fotoEnviada ? (
-          <Text style={styles.confirmacao}>Fotografia anexada.</Text>
-        ) : null}
+        <PhotoUpload onPress={() => setFoto(true)} />
+        <Text style={styles.confirmacao}>
+          {foto ? 'Fotografia anexada.' : 'Fotografia opcional, mas ajuda a vistoria.'}
+        </Text>
       </View>
 
-      <PrimaryButton title="CONCLUIR" onPress={() => router.replace('/denuncia/sucesso')} />
+      <View style={styles.bloco}>
+        {quantidadeErros > 0 ? (
+          <ErrorText style={styles.resumo}>
+            {quantidadeErros === 1
+              ? 'Falta 1 informação para enviar.'
+              : `Faltam ${quantidadeErros} informações para enviar.`}
+          </ErrorText>
+        ) : null}
+        <PrimaryButton title="CONCLUIR" onPress={concluir} />
+      </View>
     </AppScreen>
   );
 }
@@ -47,4 +102,5 @@ const styles = StyleSheet.create({
     color: Cores.preto,
     textAlign: 'center',
   },
+  resumo: { alignSelf: 'center' },
 });

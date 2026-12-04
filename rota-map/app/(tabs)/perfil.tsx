@@ -8,12 +8,14 @@ import { MenuList } from '@/components/molecules/MenuList';
 import { ProfileIdentity } from '@/components/molecules/ProfileIdentity';
 import { StatTiles } from '@/components/molecules/StatTiles';
 import { AppScreen } from '@/components/organisms/AppScreen';
-import { DENUNCIAS, USUARIO, contarPorStatus } from '@/constants/denuncias';
+import { USUARIO } from '@/constants/denuncias';
 import { Espaco } from '@/constants/rotamap';
+import { contarPorStatus, useDenuncias } from '@/contexts/denuncias';
 
 export default function Perfil() {
   const router = useRouter();
-  const bairros = new Set(DENUNCIAS.map((denuncia) => denuncia.bairro)).size;
+  const { minhas } = useDenuncias();
+  const bairros = new Set(minhas.map((denuncia) => denuncia.bairro)).size;
 
   return (
     <AppScreen>
@@ -25,8 +27,8 @@ export default function Perfil() {
         <SectionTitle>Minha contribuição</SectionTitle>
         <StatTiles
           dados={[
-            { valor: DENUNCIAS.length, rotulo: 'Denúncias\nenviadas' },
-            { valor: contarPorStatus('resolvida'), rotulo: 'Problemas\nresolvidos' },
+            { valor: minhas.length, rotulo: 'Denúncias\nenviadas' },
+            { valor: contarPorStatus(minhas, 'resolvida'), rotulo: 'Problemas\nresolvidos' },
             { valor: bairros, rotulo: 'Bairros\nalcançados' },
           ]}
         />
@@ -36,11 +38,11 @@ export default function Perfil() {
         <SectionTitle>Ajustes</SectionTitle>
         <MenuList
           itens={[
-            { icone: 'user', rotulo: 'Dados pessoais', onPress: () => {} },
-            { icone: 'bell', rotulo: 'Notificações', onPress: () => {} },
-            { icone: 'eye', rotulo: 'Acessibilidade', onPress: () => {} },
-            { icone: 'file-text', rotulo: 'Termos de uso', onPress: () => {} },
-            { icone: 'info', rotulo: 'Sobre o Rota Map', onPress: () => {} },
+            { icone: 'user', rotulo: 'Dados pessoais', onPress: () => router.push('/ajustes/dados') },
+            { icone: 'bell', rotulo: 'Notificações', onPress: () => router.push('/ajustes/notificacoes') },
+            { icone: 'eye', rotulo: 'Acessibilidade', onPress: () => router.push('/ajustes/acessibilidade') },
+            { icone: 'file-text', rotulo: 'Termos de uso', onPress: () => router.push('/ajustes/termos') },
+            { icone: 'info', rotulo: 'Sobre o Rota Map', onPress: () => router.push('/ajustes/sobre') },
           ]}
         />
       </View>

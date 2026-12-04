@@ -17,10 +17,19 @@ export type Denuncia = {
   problema: string;
   rua: string;
   numero: string;
+  complemento?: string;
   bairro: string;
   data: string;
   status: StatusDenuncia;
+  /** Vazia quando a pessoa não detalhou o problema. */
   descricao: string;
+  /** Se a pessoa anexou fotografia ao registrar. */
+  foto: boolean;
+  /**
+   * Se foi a pessoa logada que registrou. O mapa mostra as denúncias de toda a
+   * cidade; a aba Denúncias e o perfil, só as dela. Com backend vira o id do autor.
+   */
+  minha: boolean;
   historico: EtapaHistorico[];
 };
 
@@ -34,7 +43,8 @@ export const STATUS: Record<
   resolvida: { rotulo: 'Resolvida', icone: 'check', tom: 'escuro' },
 };
 
-export const DENUNCIAS: Denuncia[] = [
+/** Ponto de partida da maquete. As telas leem a lista viva de `contexts/denuncias`. */
+export const DENUNCIAS_INICIAIS: Denuncia[] = [
   {
     id: '1',
     protocolo: '2026-0481',
@@ -46,6 +56,8 @@ export const DENUNCIAS: Denuncia[] = [
     status: 'execucao',
     descricao:
       'Esquina sem rampa de acesso. Cadeirantes precisam descer na pista para atravessar.',
+    foto: true,
+    minha: true,
     historico: [
       { etapa: 'Denúncia recebida', data: '12/10/2026', concluida: true },
       { etapa: 'Vistoria no local', data: '15/10/2026', concluida: true },
@@ -63,6 +75,8 @@ export const DENUNCIAS: Denuncia[] = [
     data: '09/10/2026',
     status: 'analise',
     descricao: 'Mesas de bar ocupam toda a largura da calçada em frente ao número 420.',
+    foto: true,
+    minha: false,
     historico: [
       { etapa: 'Denúncia recebida', data: '09/10/2026', concluida: true },
       { etapa: 'Vistoria no local', data: null, concluida: false },
@@ -80,6 +94,8 @@ export const DENUNCIAS: Denuncia[] = [
     data: '02/10/2026',
     status: 'resolvida',
     descricao: 'Piso tátil terminava antes do ponto de ônibus, sem sinalização de alerta.',
+    foto: true,
+    minha: true,
     historico: [
       { etapa: 'Denúncia recebida', data: '02/10/2026', concluida: true },
       { etapa: 'Vistoria no local', data: '04/10/2026', concluida: true },
@@ -97,6 +113,8 @@ export const DENUNCIAS: Denuncia[] = [
     data: '28/09/2026',
     status: 'analise',
     descricao: 'Travessia movimentada sem aviso sonoro para pessoas com deficiência visual.',
+    foto: false,
+    minha: true,
     historico: [
       { etapa: 'Denúncia recebida', data: '28/09/2026', concluida: true },
       { etapa: 'Vistoria no local', data: null, concluida: false },
@@ -114,6 +132,8 @@ export const DENUNCIAS: Denuncia[] = [
     data: '21/09/2026',
     status: 'resolvida',
     descricao: 'Vaga reservada sem demarcação no piso e sem placa de identificação.',
+    foto: true,
+    minha: false,
     historico: [
       { etapa: 'Denúncia recebida', data: '21/09/2026', concluida: true },
       { etapa: 'Vistoria no local', data: '24/09/2026', concluida: true },
@@ -131,6 +151,8 @@ export const DENUNCIAS: Denuncia[] = [
     data: '17/09/2026',
     status: 'execucao',
     descricao: 'Afundamento de cerca de 30 cm no meio do trecho, sem isolamento.',
+    foto: true,
+    minha: false,
     historico: [
       { etapa: 'Denúncia recebida', data: '17/09/2026', concluida: true },
       { etapa: 'Vistoria no local', data: '22/09/2026', concluida: true },
@@ -139,14 +161,6 @@ export const DENUNCIAS: Denuncia[] = [
     ],
   },
 ];
-
-export function buscarDenuncia(id: string | undefined) {
-  return DENUNCIAS.find((denuncia) => denuncia.id === id);
-}
-
-export function contarPorStatus(status: StatusDenuncia) {
-  return DENUNCIAS.filter((denuncia) => denuncia.status === status).length;
-}
 
 /** Perfil fictício de quem está usando a maquete. */
 export const USUARIO = {

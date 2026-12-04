@@ -1,50 +1,79 @@
-# Welcome to your Expo app 👋
+# Rota Map — mapeando a inclusão
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo para apontar barreiras de acessibilidade nas ruas de Chapecó (SC),
+como calçada obstruída, falta de rampa, piso tátil interrompido ou semáforo sem
+sinal sonoro, e acompanhar cada denúncia até a obra concluída.
 
-## Get started
+Esta versão é uma **maquete executável**. Todas as telas funcionam, mas não há
+backend: os dados de exemplo ficam em `constants/denuncias.ts` e as denúncias
+novas ficam em memória enquanto o app está aberto.
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Rodar
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Abra no Expo Go, num emulador ou no navegador (`w` no terminal do Expo).
 
-## Learn more
+| Comando | O que faz |
+| --- | --- |
+| `npm start` | Servidor de desenvolvimento |
+| `npm run web` | Abre direto no navegador |
+| `npm run android` / `npm run ios` | Build nativo local (`expo run`) |
+| `npm run lint` | ESLint com a configuração do Expo |
+| `npx tsc --noEmit` | Checagem de tipos |
 
-To learn more about developing your project with Expo, look at the following resources:
+Para gerar o APK instalável, siga `../entrega/LEIA-ME.md`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Telas
 
-## Join the community
+- **Acesso:** login e cadastro.
+- **Mapa:** denúncias da cidade, com filtro por bairro.
+- **Nova denúncia:** bairro, endereço e foto, com validação, seguida da tela de protocolo.
+- **Minhas denúncias:** lista com filtro por situação e detalhe com a linha do tempo.
+- **Perfil:** contribuição da pessoa e os ajustes (dados pessoais, notificações,
+  acessibilidade, termos de uso e sobre).
 
-Join our community of developers creating universal apps.
+## Estrutura
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+app/                  rotas (Expo Router, roteamento por arquivo)
+  (auth)/             login e cadastro
+  (tabs)/             Mapa, Denúncias e Perfil
+  denuncia/           nova denúncia, protocolo e detalhe
+  ajustes/            telas do menu do perfil
+components/
+  atoms/              peças indivisíveis (botão, campo, selo…)
+  molecules/          combinações com uma função (formulário, card de denúncia…)
+  organisms/          cascos de tela (AppScreen, AuthLayout, AppHeader)
+constants/
+  rotamap.ts          cores, fontes, espaçamentos e alvo de toque
+  denuncias.ts        tipos e dados de exemplo
+contexts/
+  denuncias.tsx       estado das denúncias compartilhado entre as telas
+```
+
+Os componentes seguem Atomic Design. A interface parte do frame de 430 × 932 do
+Figma e se limita a essa largura em tablet e no navegador.
+
+## Acessibilidade
+
+Por ser um app sobre inclusão, a própria interface segue a WCAG 2.2 AA:
+contraste mínimo de 4,5:1 sobre o amarelo da marca, alvos de toque de 48 pontos,
+situação das denúncias indicada por ícone e texto (não só cor) e descrição para
+leitores de tela em botões, campos e imagens. As decisões estão comentadas nos
+componentes em `components/atoms`.
+
+## Ligar a um backend
+
+O formato dos objetos em `constants/denuncias.ts` é o contrato que as telas
+consomem. Para trocar os dados fictícios por uma API, basta mudar
+`contexts/denuncias.tsx`: `registrar` vira o envio da denúncia e `todas` a
+resposta da listagem. As telas não precisam mudar.
+
+## Tecnologias
+
+Expo SDK 54 · React Native 0.81 · React 19 · TypeScript · Expo Router 6 ·
+React Compiler

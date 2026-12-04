@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BodyText } from '@/components/atoms/BodyText';
@@ -8,12 +8,12 @@ import { PrimaryButton } from '@/components/atoms/PrimaryButton';
 import { Title } from '@/components/atoms/Title';
 import { AppScreen } from '@/components/organisms/AppScreen';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
-
-/** Protocolo fixo da maquete — na versão com backend vem na resposta do envio. */
-const PROTOCOLO = '2026-0482';
+import { useDenuncias } from '@/contexts/denuncias';
 
 export default function Sucesso() {
   const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const denuncia = useDenuncias().buscar(id);
 
   return (
     <AppScreen>
@@ -29,10 +29,14 @@ export default function Sucesso() {
           andamento na aba Denúncias.
         </BodyText>
 
-        <Card style={styles.protocolo}>
-          <Text style={styles.rotulo}>PROTOCOLO</Text>
-          <Text style={styles.numero}>#{PROTOCOLO}</Text>
-        </Card>
+        {denuncia ? (
+          <Card style={styles.protocolo}>
+            <View accessible accessibilityLabel={`Protocolo ${denuncia.protocolo}`}>
+              <Text style={styles.rotulo}>PROTOCOLO</Text>
+              <Text style={styles.numero}>#{denuncia.protocolo}</Text>
+            </View>
+          </Card>
+        ) : null}
       </View>
 
       <View style={styles.acoes}>
@@ -64,6 +68,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 2,
     color: Cores.placeholder,
+    textAlign: 'center',
   },
   numero: {
     fontFamily: Fontes.corpo,
