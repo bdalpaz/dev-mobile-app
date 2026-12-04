@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { StyleSheet, TextInput, TextInputProps } from 'react-native';
 
 import { ALVO_TOQUE, Cores, Fontes } from '@/constants/rotamap';
@@ -5,10 +6,14 @@ import { ALVO_TOQUE, Cores, Fontes } from '@/constants/rotamap';
 /**
  * Campo de entrada. Unidade mínima da interface: recebe propriedades, exibe um
  * campo e não conhece a tela em que está.
+ *
+ * O `ref` opcional deixa o formulário mover o foco para o próximo campo pela
+ * tecla do teclado. No React 19 ele chega como prop comum, sem forwardRef.
  */
-export function InputField({ style, ...props }: TextInputProps) {
+export function InputField({ style, ref, ...props }: TextInputProps & { ref?: Ref<TextInput> }) {
   return (
     <TextInput
+      ref={ref}
       placeholderTextColor={Cores.placeholder}
       style={[styles.campo, style]}
       {...props}
