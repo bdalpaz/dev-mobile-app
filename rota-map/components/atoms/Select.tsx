@@ -32,7 +32,17 @@ export function Select({ placeholder, options, value, onChange }: SelectProps) {
       </Pressable>
 
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
-        <Pressable style={styles.fundo} onPress={() => setAberto(false)} accessibilityLabel="Fechar lista">
+        {/*
+          O fundo que fecha a lista é irmão dela, não pai: um Pressable é um
+          elemento acessível único, e o VoiceOver não entraria nas opções.
+        */}
+        <View style={styles.fundo} accessibilityViewIsModal>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setAberto(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Fechar lista"
+          />
           <View style={styles.lista}>
             <FlatList
               data={options}
@@ -51,7 +61,7 @@ export function Select({ placeholder, options, value, onChange }: SelectProps) {
               )}
             />
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </>
   );

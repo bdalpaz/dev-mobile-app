@@ -10,7 +10,12 @@ import { Cores, Fontes } from '@/constants/rotamap';
  */
 export function ErrorText({ children, style }: { children: string; style?: ViewStyle }) {
   return (
-    <View style={[styles.linha, style]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <View
+      style={[styles.linha, style]}
+      accessible
+      accessibilityRole="alert"
+      accessibilityLabel={children}
+      accessibilityLiveRegion="polite">
       <Feather name="alert-circle" size={14} color={Cores.preto} />
       <Text style={styles.texto}>{children}</Text>
     </View>

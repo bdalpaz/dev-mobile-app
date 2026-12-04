@@ -80,13 +80,9 @@ describe('Select', () => {
     expect(screen.queryByRole('button', { name: 'Centro' })).not.toBeOnTheScreen();
   });
 
-  // BUG de acessibilidade: o fundo "Fechar lista" é um Pressable, que por padrão
-  // é `accessible`, e as opções ficam dentro dele. No iOS um elemento acessível
-  // agrupa os filhos, então o VoiceOver só encontra "Fechar lista" e não chega
-  // às opções. A correção é deixar o fundo e a lista como irmãos (ou marcar o
-  // fundo com `accessible={false}` e dar outra saída acessível). Quando
-  // corrigir, troque `test.failing` por `test`.
-  test.failing('as opções não ficam escondidas dentro de outro elemento acessível', async () => {
+  // Regressão: o fundo "Fechar lista" já foi pai das opções. Como um Pressable é
+  // um elemento acessível único, o VoiceOver não chegava a elas.
+  test('as opções não ficam escondidas dentro de outro elemento acessível', async () => {
     const user = userEvent.setup();
     await render(
       <Select placeholder="Escolha o bairro" options={BAIRROS} value={null} onChange={jest.fn()} />
