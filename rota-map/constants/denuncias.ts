@@ -19,6 +19,11 @@ export type Denuncia = {
   numero: string;
   complemento?: string;
   bairro: string;
+  /**
+   * Ponto do marcador no mapa. Nos exemplos, posição aproximada na rua indicada;
+   * nas denúncias novas, o centro do bairro escolhido.
+   */
+  coordenadas: { latitude: number; longitude: number };
   data: string;
   status: StatusDenuncia;
   /** Vazia quando a pessoa não detalhou o problema. */
@@ -52,6 +57,7 @@ export const DENUNCIAS_INICIAIS: Denuncia[] = [
     rua: 'Rua Marechal Deodoro',
     numero: '1991',
     bairro: 'Centro',
+    coordenadas: { latitude: -27.1002, longitude: -52.6145 },
     data: '12/10/2026',
     status: 'execucao',
     descricao:
@@ -72,6 +78,7 @@ export const DENUNCIAS_INICIAIS: Denuncia[] = [
     rua: 'Avenida Getúlio Vargas',
     numero: '420',
     bairro: 'Centro',
+    coordenadas: { latitude: -27.1023, longitude: -52.6151 },
     data: '09/10/2026',
     status: 'analise',
     descricao: 'Mesas de bar ocupam toda a largura da calçada em frente ao número 420.',
@@ -91,6 +98,7 @@ export const DENUNCIAS_INICIAIS: Denuncia[] = [
     rua: 'Rua Nereu Ramos',
     numero: '877',
     bairro: 'Bela Vista',
+    coordenadas: { latitude: -27.0791, longitude: -52.6193 },
     data: '02/10/2026',
     status: 'resolvida',
     descricao: 'Piso tátil terminava antes do ponto de ônibus, sem sinalização de alerta.',
@@ -110,6 +118,7 @@ export const DENUNCIAS_INICIAIS: Denuncia[] = [
     rua: 'Rua Benjamin Constant',
     numero: '150',
     bairro: 'Alvorada',
+    coordenadas: { latitude: -27.0981, longitude: -52.611 },
     data: '28/09/2026',
     status: 'analise',
     descricao: 'Travessia movimentada sem aviso sonoro para pessoas com deficiência visual.',
@@ -129,6 +138,7 @@ export const DENUNCIAS_INICIAIS: Denuncia[] = [
     rua: 'Rua Quintino Bocaiúva',
     numero: '63',
     bairro: 'Araras',
+    coordenadas: { latitude: -27.0994, longitude: -52.6236 },
     data: '21/09/2026',
     status: 'resolvida',
     descricao: 'Vaga reservada sem demarcação no piso e sem placa de identificação.',
@@ -148,6 +158,7 @@ export const DENUNCIAS_INICIAIS: Denuncia[] = [
     rua: 'Rua Florianópolis',
     numero: '1240',
     bairro: 'Bom Pastor',
+    coordenadas: { latitude: -27.1069, longitude: -52.5975 },
     data: '17/09/2026',
     status: 'execucao',
     descricao: 'Afundamento de cerca de 30 cm no meio do trecho, sem isolamento.',

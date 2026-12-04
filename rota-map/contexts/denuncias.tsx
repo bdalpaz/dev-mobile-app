@@ -1,5 +1,6 @@
 import { ReactNode, createContext, useCallback, useContext, useMemo, useState } from 'react';
 
+import { centroDoBairro } from '@/constants/bairros';
 import { DENUNCIAS_INICIAIS, Denuncia, StatusDenuncia } from '@/constants/denuncias';
 
 /** O que a tela de nova denúncia coleta. O resto (protocolo, data, status) nasce aqui. */
@@ -58,6 +59,9 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
         numero: nova.numero.trim(),
         complemento: nova.complemento.trim() || undefined,
         bairro: nova.bairro,
+        // O formulário não pede o ponto exato, então o marcador nasce no centro
+        // do bairro. Com geocodificação do endereço, troca-se só esta linha.
+        coordenadas: centroDoBairro(nova.bairro),
         data,
         status: 'analise',
         descricao: '',

@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -7,6 +6,7 @@ import { PrimaryButton } from '@/components/atoms/PrimaryButton';
 import { NeighborhoodSelect } from '@/components/molecules/NeighborhoodSelect';
 import { StatTiles } from '@/components/molecules/StatTiles';
 import { AppScreen } from '@/components/organisms/AppScreen';
+import { MapaDenuncias } from '@/components/organisms/MapaDenuncias';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
 import { contarPorStatus, useDenuncias } from '@/contexts/denuncias';
 
@@ -32,14 +32,8 @@ export default function Mapa() {
         ) : null}
       </View>
 
-      <View style={styles.mapa}>
-        <Image
-          source={require('@/assets/images/mapa-chapeco.png')}
-          style={styles.imagem}
-          contentFit="contain"
-          accessibilityLabel="Mapa dos bairros de Chapecó"
-        />
-      </View>
+      {/* O mapa mostra a cidade inteira; o bairro escolhido só muda o enquadramento. */}
+      <MapaDenuncias denuncias={todas} bairro={bairro} style={styles.mapa} />
 
       <StatTiles
         dados={[
@@ -58,5 +52,4 @@ const styles = StyleSheet.create({
   bloco: { gap: Espaco.sm },
   aviso: { fontFamily: Fontes.corpo, fontSize: 13, lineHeight: 18, color: Cores.preto },
   mapa: { flex: 1, minHeight: 300 },
-  imagem: { flex: 1, width: '100%' },
 });
