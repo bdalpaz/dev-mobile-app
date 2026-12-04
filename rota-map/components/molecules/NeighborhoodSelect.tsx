@@ -1,18 +1,12 @@
 import { Select } from '../atoms/Select';
+import { NOMES_BAIRROS } from '@/constants/bairros';
 
-/** Bairros de Chapecó presentes no mapa do Figma. */
-export const BAIRROS = [
-  'Água Santa',
-  'Alvorada',
-  'Araras',
-  'Bela Vista',
-  'Bom Pastor',
-  'Centro',
-  'Efapi',
-  'Jardim Itália',
-  'Presidente Médici',
-  'São Cristóvão',
-] as const;
+/**
+ * A lista agora mora em `constants/bairros`, junto com o centro de cada bairro
+ * que o mapa usa. O nome antigo continua exportado para não quebrar quem já o
+ * importava daqui.
+ */
+export { NOMES_BAIRROS as BAIRROS };
 
 type NeighborhoodSelectProps = {
   value: string | null;
@@ -24,7 +18,7 @@ export function NeighborhoodSelect({ value, onChange }: NeighborhoodSelectProps)
   return (
     <Select
       placeholder="-Selecione o bairro-"
-      options={BAIRROS}
+      options={NOMES_BAIRROS}
       value={value}
       onChange={onChange}
     />
