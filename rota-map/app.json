@@ -2,7 +2,7 @@
   "expo": {
     "name": "Rota Map",
     "slug": "rota-map",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rotamap",
@@ -49,6 +49,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4d265d8e-f704-4a68-8120-4a2f97c84cbf"
+      }
+    },
+    "owner": "joao11111"
   }
 }
