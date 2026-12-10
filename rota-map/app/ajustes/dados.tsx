@@ -7,10 +7,11 @@ import { Title } from '@/components/atoms/Title';
 import { BackLink } from '@/components/molecules/BackLink';
 import { InfoList } from '@/components/molecules/InfoList';
 import { AppScreen } from '@/components/organisms/AppScreen';
-import { USUARIO } from '@/constants/denuncias';
+import { useSessao } from '@/contexts/sessao';
 
 export default function DadosPessoais() {
   const router = useRouter();
+  const { perfil, email } = useSessao();
 
   return (
     <AppScreen>
@@ -20,17 +21,17 @@ export default function DadosPessoais() {
       <Card>
         <InfoList
           dados={[
-            { rotulo: 'Nome', valor: USUARIO.nome },
-            { rotulo: 'E-mail', valor: USUARIO.email },
-            { rotulo: 'Telefone', valor: USUARIO.telefone },
-            { rotulo: 'Bairro', valor: USUARIO.bairro },
+            { rotulo: 'Nome', valor: perfil?.nome || '—' },
+            { rotulo: 'E-mail', valor: email ?? '—' },
+            { rotulo: 'Telefone', valor: perfil?.telefone || '—' },
+            { rotulo: 'Conta', valor: perfil?.admin ? 'Equipe da prefeitura' : 'Cidadão' },
           ]}
         />
       </Card>
 
       <BodyText style={styles.nota}>
-        Seus dados aparecem só para a equipe da prefeitura que analisa as denúncias. Nesta versão de
-        demonstração eles não podem ser alterados.
+        Seus dados não aparecem no mapa nem para outras pessoas: as denúncias são públicas, mas sem o
+        nome de quem registrou. Nesta versão de demonstração eles não podem ser alterados pelo app.
       </BodyText>
     </AppScreen>
   );

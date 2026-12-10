@@ -11,6 +11,10 @@ type LoginFormProps = {
   onChange: (campo: keyof CamposLogin, valor: string) => void;
   erros: ErrosDe<CamposLogin>;
   onSubmit: () => void;
+  /** Enquanto o servidor responde, o botão avisa e não aceita outro toque. */
+  enviando?: boolean;
+  /** Recusa do servidor (senha errada, e-mail já usado, sem internet). */
+  falha?: string | null;
 };
 
 /**
@@ -20,7 +24,7 @@ type LoginFormProps = {
  * como na nova denúncia. Aqui fica só o que é do formulário em si: a tecla
  * "próximo" do teclado leva ao campo seguinte e a do último campo envia.
  */
-export function LoginForm({ valores, onChange, erros, onSubmit }: LoginFormProps) {
+export function LoginForm({ valores, onChange, erros, onSubmit, enviando = false, falha }: LoginFormProps) {
   const senhaRef = useRef<TextInput>(null);
   const resumo = resumoDeErros(Object.keys(erros).length, 'entrar');
 
@@ -56,7 +60,8 @@ export function LoginForm({ valores, onChange, erros, onSubmit }: LoginFormProps
         onSubmitEditing={onSubmit}
       />
       {resumo ? <ErrorText style={styles.resumo}>{resumo}</ErrorText> : null}
-      <PrimaryButton title="Login" onPress={onSubmit} />
+      {falha ? <ErrorText style={styles.resumo}>{falha}</ErrorText> : null}
+      <PrimaryButton title={enviando ? 'ENTRANDO…' : 'Login'} onPress={onSubmit} disabled={enviando} />
     </View>
   );
 }

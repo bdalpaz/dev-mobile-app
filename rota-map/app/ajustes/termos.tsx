@@ -29,7 +29,7 @@ const SECOES = [
   {
     titulo: '4. Seus dados',
     texto:
-      'Nome, e-mail e telefone servem só para identificar quem registrou a denúncia e avisar sobre o andamento, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018). Você pode pedir a exclusão da conta a qualquer momento.',
+      'Nome, e-mail e telefone informados no cadastro servem só para identificar sua conta, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018). As denúncias aparecem no mapa sem o nome de quem registrou. Você pode pedir a exclusão da conta a qualquer momento.',
   },
   {
     titulo: '5. Emergências',

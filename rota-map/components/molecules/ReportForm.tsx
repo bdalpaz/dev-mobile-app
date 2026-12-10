@@ -7,6 +7,8 @@ export type CamposEndereco = {
   rua: string;
   numero: string;
   complemento: string;
+  /** Opcional: o que a vistoria precisa saber e a foto não mostra. */
+  descricao: string;
 };
 
 type ReportFormProps = {
@@ -51,6 +53,14 @@ export function ReportForm({ valores, onChange, erros }: ReportFormProps) {
         placeholder="Apto 12"
         value={valores.complemento}
         onChangeText={(valor) => onChange('complemento', valor)}
+      />
+      <FormField
+        label="Descrição"
+        placeholder="Opcional. Ex.: a rampa termina num degrau de 15 cm."
+        multiline
+        maxLength={1000}
+        value={valores.descricao}
+        onChangeText={(valor) => onChange('descricao', valor)}
       />
     </View>
   );

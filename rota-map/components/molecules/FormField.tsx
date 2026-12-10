@@ -20,14 +20,19 @@ const ESPACO_ROTULO = 10;
  * Molecule: rótulo + campo lado a lado, como no Figma.
  * Combinação com uma função clara — identificar e capturar um dado.
  */
-export function FormField({ label, erro, ref, ...props }: FormFieldProps) {
+export function FormField({ label, erro, ref, style, ...props }: FormFieldProps) {
   return (
     <View style={styles.grupo}>
-      <View style={styles.linha}>
+      <View style={[styles.linha, props.multiline && styles.linhaMultilinha]}>
         <Text style={styles.rotulo}>{label}:</Text>
         <InputField
           ref={ref}
-          style={[styles.campo, erro ? styles.campoComErro : null]}
+          style={[
+            styles.campo,
+            props.multiline ? styles.multilinha : null,
+            erro ? styles.campoComErro : null,
+            style,
+          ]}
           accessibilityLabel={label}
           accessibilityHint={erro}
           {...props}
@@ -48,7 +53,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     minWidth: LARGURA_ROTULO,
   },
+  // Texto longo: o rótulo fica no alto, alinhado à primeira linha do campo.
+  linhaMultilinha: { alignItems: 'flex-start' },
   campo: { flex: 1 },
+  multilinha: { minHeight: 96, borderRadius: 18, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' },
   campoComErro: { borderWidth: 3 },
   erro: { marginLeft: LARGURA_ROTULO + ESPACO_ROTULO },
 });

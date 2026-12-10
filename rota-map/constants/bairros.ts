@@ -43,3 +43,14 @@ export const NOMES_BAIRROS: readonly string[] = BAIRROS_CHAPECO.map((bairro) => 
 export function centroDoBairro(nome: string): Coordenadas {
   return BAIRROS_CHAPECO.find((bairro) => bairro.nome === nome)?.centro ?? CENTRO_CHAPECO;
 }
+
+/**
+ * Se um ponto cai na região de Chapecó (uns 25 km em volta do centro). Serve
+ * para recusar uma localização do GPS que levaria o alfinete para outra cidade.
+ */
+export function pertoDeChapeco({ latitude, longitude }: Coordenadas): boolean {
+  return (
+    Math.abs(latitude - CENTRO_CHAPECO.latitude) <= 0.22 &&
+    Math.abs(longitude - CENTRO_CHAPECO.longitude) <= 0.25
+  );
+}

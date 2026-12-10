@@ -1,6 +1,6 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { centroDoBairro } from '@/constants/bairros';
+import { Coordenadas } from '@/constants/bairros';
 import { Denuncia, StatusDenuncia } from '@/constants/denuncias';
 import { BUCKET_FOTOS, supabase } from '@/lib/supabase';
 
@@ -13,6 +13,10 @@ export type NovaDenuncia = {
   numero: string;
   complemento: string;
   bairro: string;
+  /** Opcional: detalhes que ajudam a vistoria. */
+  descricao: string;
+  /** Ponto que a pessoa confirmou no mapa do formulário. */
+  coordenadas: Coordenadas;
   /** URI local da foto, se a pessoa anexou. É enviada ao bucket antes do registro. */
   fotoUri?: string;
 };
@@ -42,14 +46,31 @@ export type EstadoDenuncias = 'carregando' | 'pronto' | 'erro';
 type ContextoDenuncias = {
   /** Todas as denúncias da cidade, das mais recentes para as mais antigas. */
   todas: Denuncia[];
-  /** Só as registradas por este aparelho. */
+  /** Só as registradas pela conta logada. */
   minhas: Denuncia[];
   estado: EstadoDenuncias;
   recarregar: () => void;
   buscar: (id: string | undefined) => Denuncia | undefined;
   /** Envia a foto (se houver) e grava a denúncia. Rejeita com mensagem em pt-BR. */
   registrar: (nova: NovaDenuncia) => Promise<Denuncia>;
+  /**
+   * Só para administradores: marca a próxima etapa do andamento com a data de
+   * hoje, ou desfaz a última marcada. Rejeitam com mensagem em pt-BR.
+   */
+  avancarEtapa: (id: string) => Promise<void>;
+  desfazerEtapa: (id: string) => Promise<void>;
 };
+
+/** Colunas do andamento, na ordem das etapas 2, 3 e 4 do histórico. */
+const COLUNAS_ETAPAS = ['vistoria_em', 'obra_iniciada_em', 'obra_concluida_em'] as const;
+
+/** Hoje no fuso do aparelho, no formato das colunas `date`. */
+function hoje() {
+  const agora = new Date();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${agora.getFullYear()}-${mes}-${dia}`;
+}
 
 const Contexto = createContext<ContextoDenuncias | null>(null);
 
@@ -182,7 +203,7 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
   const registrar = useCallback(
     async (nova: NovaDenuncia) => {
       if (!usuarioId) {
-        throw new Error('Ainda conectando ao servidor. Tente de novo em instantes.');
+        throw new Error('Entre na sua conta para registrar uma denúncia.');
       }
 
       let fotoPath: string | null = null;
@@ -199,9 +220,7 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
         fotoPath = caminho;
       }
 
-      // O formulário não pede o ponto exato: o marcador nasce no centro do
-      // bairro. Com geocodificação do endereço, troca-se só esta linha.
-      const { latitude, longitude } = centroDoBairro(nova.bairro);
+      const { latitude, longitude } = nova.coordenadas;
       const { data, error } = await supabase
         .from('denuncias')
         .insert({
@@ -212,6 +231,7 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
           bairro: nova.bairro,
           latitude,
           longitude,
+          descricao: nova.descricao.trim(),
           foto_path: fotoPath,
         })
         .select()
@@ -227,6 +247,48 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
     [usuarioId]
   );
 
+  /** Grava uma coluna do andamento. Quem não é admin é barrado pela regra do banco. */
+  const gravarEtapa = useCallback(
+    async (id: string, coluna: (typeof COLUNAS_ETAPAS)[number], valor: string | null) => {
+      const { data, error } = await supabase
+        .from('denuncias')
+        .update({ [coluna]: valor })
+        .eq('id', Number(id))
+        .select()
+        .single();
+      // Sem linha de volta: a regra de update recusou (conta sem permissão).
+      if (error || !data) {
+        throw new Error(
+          error?.code === 'PGRST116'
+            ? 'Só a equipe da prefeitura pode atualizar o andamento.'
+            : 'Não foi possível atualizar o andamento. Confira a internet e tente de novo.'
+        );
+      }
+      setLinhas((lista) => mesclar(lista, data as LinhaDenuncia));
+    },
+    []
+  );
+
+  const avancarEtapa = useCallback(
+    async (id: string) => {
+      const linha = linhas.find((item) => String(item.id) === id);
+      const proxima = linha && COLUNAS_ETAPAS.find((coluna) => !linha[coluna]);
+      if (!proxima) return;
+      await gravarEtapa(id, proxima, hoje());
+    },
+    [linhas, gravarEtapa]
+  );
+
+  const desfazerEtapa = useCallback(
+    async (id: string) => {
+      const linha = linhas.find((item) => String(item.id) === id);
+      const ultima = linha && [...COLUNAS_ETAPAS].reverse().find((coluna) => linha[coluna]);
+      if (!ultima) return;
+      await gravarEtapa(id, ultima, null);
+    },
+    [linhas, gravarEtapa]
+  );
+
   const todas = useMemo(() => linhas.map((linha) => converterLinha(linha, usuarioId)), [linhas, usuarioId]);
 
   const valor = useMemo<ContextoDenuncias>(
@@ -237,8 +299,10 @@ export function DenunciasProvider({ children }: { children: ReactNode }) {
       recarregar,
       buscar: (id) => todas.find((denuncia) => denuncia.id === id),
       registrar,
+      avancarEtapa,
+      desfazerEtapa,
     }),
-    [todas, estado, recarregar, registrar]
+    [todas, estado, recarregar, registrar, avancarEtapa, desfazerEtapa]
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

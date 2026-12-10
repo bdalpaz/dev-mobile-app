@@ -6,9 +6,9 @@ sinal sonoro, e acompanhar cada denúncia até a obra concluída.
 
 As denúncias ficam no **Supabase**: todo celular vê o mesmo mapa, as fotos
 ficam no servidor e uma denúncia nova aparece nos outros aparelhos na hora.
-Não há tela de login de verdade: cada aparelho ganha uma conta anônima
-invisível, que separa "minhas denúncias" das outras. As telas de login,
-cadastro e perfil continuam como maquete, com dados fictícios.
+Cada pessoa cria a própria conta (nome, e-mail, telefone e senha) pela tela de
+cadastro. Contas marcadas como administradoras, da equipe da prefeitura,
+atualizam o andamento das denúncias pelo próprio app.
 
 ## Rodar
 
@@ -33,8 +33,12 @@ Para gerar o APK instalável, siga `../entrega/LEIA-ME.md`.
 
 - **Acesso:** login e cadastro.
 - **Mapa:** denúncias da cidade, com filtro por bairro.
-- **Nova denúncia:** bairro, endereço e foto, com validação, seguida da tela de protocolo.
-- **Minhas denúncias:** lista com filtro por situação e detalhe com a linha do tempo.
+- **Nova denúncia:** bairro, ponto exato no mapa (arrastando o mapa sob o
+  alfinete ou pelo GPS, que preenche rua, número e bairro pelo OpenStreetMap),
+  endereço, descrição e foto, seguida da tela de protocolo.
+- **Minhas denúncias:** lista com filtro por situação e detalhe com a linha do
+  tempo e a foto em tela cheia. Para admins, a lista mostra a cidade inteira e o
+  detalhe ganha os botões de andamento.
 - **Perfil:** contribuição da pessoa e os ajustes (dados pessoais, notificações,
   acessibilidade, termos de uso e sobre).
 
@@ -49,20 +53,21 @@ app/                  rotas (Expo Router, roteamento por arquivo)
 components/
   atoms/              peças indivisíveis (botão, campo, selo…)
   molecules/          combinações com uma função (formulário, card de denúncia…)
-  organisms/          cascos de tela e o mapa (AppScreen, MapaDenuncias…)
+  organisms/          cascos de tela, mapas e visualizador de foto
 constants/
   rotamap.ts          cores, fontes, espaçamentos e alvo de toque
   denuncias.ts        tipo da denúncia e rótulos das situações
   bairros.ts          bairros de Chapecó e o centro de cada um
 contexts/
-  sessao.tsx          conta anônima do aparelho
+  sessao.tsx          login, cadastro, saída e perfil da conta
   denuncias.tsx       denúncias do Supabase, compartilhadas entre as telas
 lib/
   supabase.ts         cliente do Supabase
 utils/
   validacao.ts        regras dos formulários de login e cadastro
+  mensagensAuth.ts    erros do login do Supabase em português
 supabase/
-  schema.sql          tabela, regras de acesso, bucket de fotos e exemplos
+  schema.sql          tabelas, regras de acesso, bucket de fotos e exemplos
 __tests__/            testes (Jest + Testing Library), com um Supabase falso
 ```
 
@@ -82,18 +87,24 @@ componentes em `components/atoms`.
 - **Conexão:** `.env` traz a URL do projeto e a chave *publishable*. As duas
   são públicas por definição; quem protege os dados são as regras do banco.
   Nunca coloque ali a *secret key* nem a senha do banco.
-- **Banco:** `supabase/schema.sql` cria a tabela `denuncias`, o bucket `fotos`,
-  as regras de acesso (qualquer pessoa vê o mapa; cada aparelho só registra em
-  nome próprio e só envia foto para a própria pasta) e as seis denúncias de
-  exemplo. Para montar um projeto novo, cole o arquivo em *SQL Editor* e rode.
-  No painel, ligue também *Authentication → Sign In / Providers → Allow
-  anonymous sign-ins*.
-- **Andamento das denúncias:** a situação sai das datas. Para simular a
-  prefeitura, abra a tabela `denuncias` no *Table Editor* e preencha
-  `vistoria_em`, `obra_iniciada_em` ou `obra_concluida_em`; o app atualiza ao
-  vivo.
-- **No app:** `lib/supabase.ts` cria o cliente, `contexts/sessao.tsx` garante a
-  conta anônima e `contexts/denuncias.tsx` lê, grava e escuta as mudanças.
+- **Banco:** `supabase/schema.sql` cria as tabelas `denuncias` e `perfis`, o
+  bucket `fotos`, as regras de acesso (qualquer pessoa vê o mapa; cada conta só
+  registra em nome próprio e só envia foto para a própria pasta; só admins
+  mudam o andamento) e as seis denúncias de exemplo. Para montar um projeto
+  novo, cole o arquivo em *SQL Editor* e rode.
+- **Cadastro sem e-mail de confirmação:** em *Authentication → Sign In /
+  Providers → Email*, desligue *Confirm email*. Ligado, a pessoa só entra
+  depois de clicar no link, e o envio gratuito do Supabase é limitado a poucos
+  e-mails por hora.
+- **Admins:** cadastre a conta pelo app. No *Table Editor*, abra a tabela
+  `perfis`, ache a linha pelo e-mail e mude `admin` para `TRUE` (ou rode
+  `update public.perfis set admin = true where email = 'email@da.conta';` no
+  *SQL Editor*). Depois, saia e entre de novo no app.
+- **Andamento das denúncias:** a situação sai das datas (`vistoria_em`,
+  `obra_iniciada_em`, `obra_concluida_em`). O admin marca cada etapa no detalhe
+  da denúncia, com a data do dia; quem denunciou vê a mudança ao vivo.
+- **No app:** `lib/supabase.ts` cria o cliente, `contexts/sessao.tsx` cuida da
+  conta e `contexts/denuncias.tsx` lê, grava e escuta as mudanças.
 
 ## Tecnologias
 

@@ -13,7 +13,7 @@ import { ALVO_TOQUE, Cores } from '@/constants/rotamap';
  */
 
 /** Versão fixa do Leaflet. Trocar a versão exige recalcular os dois hashes. */
-const LEAFLET = {
+export const LEAFLET = {
   css: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   cssHash: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=',
   js: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
@@ -104,7 +104,7 @@ function estiloDaSituacao(status: StatusDenuncia) {
  * Serializa um valor para dentro de um `<script>`. Escapar `<` impede que um
  * texto com `</script>` feche a tag antes da hora.
  */
-function paraScript(valor: unknown) {
+export function paraScript(valor: unknown) {
   return JSON.stringify(valor)
     .replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028')
