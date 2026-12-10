@@ -11,6 +11,10 @@ type SignUpFormProps = {
   onChange: (campo: keyof CamposCadastro, valor: string) => void;
   erros: ErrosDe<CamposCadastro>;
   onSubmit: () => void;
+  /** Enquanto o servidor responde, o botão avisa e não aceita outro toque. */
+  enviando?: boolean;
+  /** Recusa do servidor (senha errada, e-mail já usado, sem internet). */
+  falha?: string | null;
 };
 
 /**
@@ -20,7 +24,7 @@ type SignUpFormProps = {
  * máscara do telefone fica aqui porque é o jeito de exibir o campo; a tela já
  * recebe o valor formatado.
  */
-export function SignUpForm({ valores, onChange, erros, onSubmit }: SignUpFormProps) {
+export function SignUpForm({ valores, onChange, erros, onSubmit, enviando = false, falha }: SignUpFormProps) {
   const emailRef = useRef<TextInput>(null);
   const telefoneRef = useRef<TextInput>(null);
   const senhaRef = useRef<TextInput>(null);
@@ -101,7 +105,8 @@ export function SignUpForm({ valores, onChange, erros, onSubmit }: SignUpFormPro
         onSubmitEditing={onSubmit}
       />
       {resumo ? <ErrorText style={styles.resumo}>{resumo}</ErrorText> : null}
-      <PrimaryButton title="Cadastrar-se" onPress={onSubmit} />
+      {falha ? <ErrorText style={styles.resumo}>{falha}</ErrorText> : null}
+      <PrimaryButton title={enviando ? 'CADASTRANDO…' : 'Cadastrar-se'} onPress={onSubmit} disabled={enviando} />
     </View>
   );
 }

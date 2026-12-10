@@ -10,20 +10,24 @@ import { FiltroStatus, StatusFilter } from '@/components/molecules/StatusFilter'
 import { AppScreen } from '@/components/organisms/AppScreen';
 import { Cores, Espaco, Fontes } from '@/constants/rotamap';
 import { useDenuncias } from '@/contexts/denuncias';
+import { useSessao } from '@/contexts/sessao';
 
 export default function Denuncias() {
   const router = useRouter();
-  const { minhas, estado, recarregar } = useDenuncias();
+  const { todas, minhas, estado, recarregar } = useDenuncias();
+  const admin = useSessao().perfil?.admin === true;
   const [filtro, setFiltro] = useState<FiltroStatus>(null);
 
+  // A equipe da prefeitura acompanha a cidade inteira; quem denuncia, as suas.
+  const base = admin ? todas : minhas;
   const lista = useMemo(
-    () => (filtro ? minhas.filter((denuncia) => denuncia.status === filtro) : minhas),
-    [filtro, minhas]
+    () => (filtro ? base.filter((denuncia) => denuncia.status === filtro) : base),
+    [filtro, base]
   );
 
   return (
     <AppScreen>
-      <Title>MINHAS DENÚNCIAS</Title>
+      <Title>{admin ? 'DENÚNCIAS DA CIDADE' : 'MINHAS DENÚNCIAS'}</Title>
       <View style={styles.bloco}>
         <StatusFilter value={filtro} onChange={setFiltro} />
         {estado === 'pronto' ? (
@@ -38,7 +42,11 @@ export default function Denuncias() {
       ) : lista.length === 0 ? (
         <Card>
           <Text style={styles.vazio}>
-            {filtro ? 'Nenhuma denúncia sua nesta situação.' : 'Você ainda não registrou denúncias.'}
+            {admin
+              ? 'Nenhuma denúncia nesta situação.'
+              : filtro
+                ? 'Nenhuma denúncia sua nesta situação.'
+                : 'Você ainda não registrou denúncias.'}
           </Text>
         </Card>
       ) : (

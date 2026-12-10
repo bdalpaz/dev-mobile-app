@@ -4,9 +4,10 @@
 -- arquivo inteiro e clique em Run. Pode rodar de novo sem medo: o script
 -- recria as regras e não duplica os dados de exemplo.
 --
--- Quem usa o app entra com login anônimo (uma conta invisível por aparelho).
--- Essas contas usam o papel `authenticated` do Postgres; quem não entrou
--- usa `anon`. As regras abaixo valem para os dois papéis.
+-- Quem usa o app cria uma conta com e-mail e senha pela tela de cadastro.
+-- Contas logadas usam o papel `authenticated` do Postgres; quem não entrou
+-- usa `anon`. Administradores (a equipe da prefeitura) são contas comuns com
+-- `admin = true` na tabela `perfis`; veja o fim deste arquivo.
 
 -- ---------------------------------------------------------------------------
 -- Protocolo: AAAA-NNNN, gerado pelo banco para que dois celulares enviando ao
@@ -36,11 +37,97 @@ grant usage on schema private to authenticated;
 grant execute on function private.proximo_protocolo() to authenticated;
 
 -- ---------------------------------------------------------------------------
+-- Perfis: nome e telefone do cadastro e a marca de administrador. Uma linha
+-- por conta, criada pelo próprio banco quando a conta nasce.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.perfis (
+  id        uuid primary key references auth.users (id) on delete cascade,
+  nome      text not null default '' check (char_length(nome) <= 120),
+  telefone  text not null default '' check (char_length(telefone) <= 30),
+  -- Cópia do e-mail da conta, só para achar a pessoa no Table Editor.
+  email     text not null default '',
+  admin     boolean not null default false,
+  criado_em timestamptz not null default now()
+);
+
+-- Para bancos criados antes da coluna de e-mail.
+alter table public.perfis add column if not exists email text not null default '';
+
+alter table public.perfis enable row level security;
+
+-- Cada pessoa só lê o próprio perfil. Ninguém altera pelo app: nem o nome,
+-- nem (principalmente) a marca de administrador.
+revoke all on public.perfis from anon, authenticated;
+grant select on public.perfis to authenticated;
+
+drop policy if exists "perfis: cada pessoa vê o seu" on public.perfis;
+create policy "perfis: cada pessoa vê o seu"
+  on public.perfis for select
+  to authenticated
+  using (id = (select auth.uid()));
+
+-- O app manda nome e telefone junto com o cadastro (options.data do signUp);
+-- o Supabase guarda em raw_user_meta_data e este gatilho copia para o perfil.
+create or replace function private.criar_perfil()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.perfis (id, nome, telefone, email)
+  values (
+    new.id,
+    left(coalesce(new.raw_user_meta_data ->> 'nome', ''), 120),
+    left(coalesce(new.raw_user_meta_data ->> 'telefone', ''), 30),
+    coalesce(new.email, '')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+-- Quem dispara o gatilho é o serviço de login do Supabase (supabase_auth_admin).
+revoke all on function private.criar_perfil() from public, anon, authenticated;
+grant usage on schema private to supabase_auth_admin;
+grant execute on function private.criar_perfil() to supabase_auth_admin;
+
+drop trigger if exists criar_perfil_ao_cadastrar on auth.users;
+create trigger criar_perfil_ao_cadastrar
+  after insert on auth.users
+  for each row execute function private.criar_perfil();
+
+-- Contas criadas antes do gatilho (inclusive as anônimas dos testes) ganham
+-- um perfil vazio, para o app não tropeçar na falta dele.
+insert into public.perfis (id, nome, telefone, email)
+select id, coalesce(raw_user_meta_data ->> 'nome', ''), coalesce(raw_user_meta_data ->> 'telefone', ''),
+       coalesce(email, '')
+from auth.users
+on conflict (id) do update set email = excluded.email
+  where public.perfis.email = '';
+
+-- Usada pelas regras abaixo. Security definer para ler o perfil sem depender
+-- da regra de leitura dele, e em `private` para não virar rota da API.
+create or replace function private.eh_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select admin from public.perfis where id = auth.uid()), false);
+$$;
+
+revoke all on function private.eh_admin() from public, anon;
+grant execute on function private.eh_admin() to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Denúncias
 --
--- A situação não é guardada: sai das datas. Quem atualiza o andamento
--- (a prefeitura) só preenche vistoria_em, obra_iniciada_em e
--- obra_concluida_em — pelo Table Editor do Supabase, por enquanto.
+-- A situação não é guardada: sai das datas. Quem atualiza o andamento são os
+-- administradores, pelo próprio app (tela de detalhes da denúncia): eles só
+-- podem preencher ou limpar vistoria_em, obra_iniciada_em e obra_concluida_em.
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.denuncias (
@@ -70,6 +157,13 @@ create table if not exists public.denuncias (
 alter table public.denuncias alter column protocolo set default private.proximo_protocolo();
 drop function if exists public.proximo_protocolo();
 
+-- As etapas seguem a ordem: não há obra sem vistoria nem conclusão sem obra.
+alter table public.denuncias drop constraint if exists denuncias_etapas_em_ordem;
+alter table public.denuncias add constraint denuncias_etapas_em_ordem check (
+  (obra_iniciada_em is null or vistoria_em is not null)
+  and (obra_concluida_em is null or obra_iniciada_em is not null)
+);
+
 create index if not exists denuncias_criada_em_idx on public.denuncias (criada_em desc);
 create index if not exists denuncias_autor_idx on public.denuncias (autor);
 
@@ -78,9 +172,12 @@ alter table public.denuncias enable row level security;
 -- Permissões explícitas: o Supabase está deixando de dar acesso automático às
 -- tabelas novas. Inserir só nas colunas que o formulário preenche — protocolo,
 -- autor e datas do andamento ficam por conta do banco e da prefeitura.
+-- Alterar, só as datas do andamento; a regra abaixo limita isso aos admins.
 revoke all on public.denuncias from anon, authenticated;
 grant select on public.denuncias to anon, authenticated;
 grant insert (problema, rua, numero, complemento, bairro, latitude, longitude, descricao, foto_path)
+  on public.denuncias to authenticated;
+grant update (vistoria_em, obra_iniciada_em, obra_concluida_em)
   on public.denuncias to authenticated;
 
 drop policy if exists "denuncias: qualquer pessoa vê o mapa" on public.denuncias;
@@ -89,17 +186,26 @@ create policy "denuncias: qualquer pessoa vê o mapa"
   to anon, authenticated
   using (true);
 
--- A foto, se houver, precisa estar na pasta da própria pessoa no bucket.
+-- Só conta com cadastro registra (as anônimas da versão anterior, não). A foto,
+-- se houver, precisa estar na pasta da própria pessoa no bucket.
 drop policy if exists "denuncias: cada pessoa registra em nome próprio" on public.denuncias;
 create policy "denuncias: cada pessoa registra em nome próprio"
   on public.denuncias for insert
   to authenticated
   with check (
     autor = (select auth.uid())
+    and coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false) = false
     and (foto_path is null or foto_path like (select auth.uid())::text || '/%')
   );
 
--- Sem políticas de update e delete: ninguém altera nem apaga pelo app.
+drop policy if exists "denuncias: admins atualizam o andamento" on public.denuncias;
+create policy "denuncias: admins atualizam o andamento"
+  on public.denuncias for update
+  to authenticated
+  using ((select private.eh_admin()))
+  with check ((select private.eh_admin()));
+
+-- Sem política de delete: ninguém apaga pelo app.
 
 -- Atualização ao vivo: denúncia nova ou andamento atualizado aparece nos
 -- outros celulares sem recarregar.
@@ -132,6 +238,7 @@ create policy "fotos: cada pessoa envia na própria pasta"
   with check (
     bucket_id = 'fotos'
     and (storage.foldername(name))[1] = (select auth.uid())::text
+    and coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false) = false
   );
 
 -- ---------------------------------------------------------------------------
@@ -168,3 +275,16 @@ values
    'Afundamento de cerca de 30 cm no meio do trecho, sem isolamento.',
    '2026-09-22', '2026-10-10', null, '2026-09-17 10:00-03')
 on conflict (protocolo) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Como tornar uma conta administradora
+--
+-- 1. Crie a conta normalmente pela tela de cadastro do app.
+-- 2. No Table Editor, abra a tabela `perfis`, ache a linha pelo e-mail e mude
+--    a coluna `admin` para TRUE. Ou rode no SQL Editor, trocando o e-mail:
+--
+--   update public.perfis set admin = true where email = 'prefeitura@exemplo.com';
+--
+-- 3. No app, saia e entre de novo (ou feche e abra). A tela de detalhes de cada
+--    denúncia passa a mostrar os botões de andamento.
+-- ---------------------------------------------------------------------------

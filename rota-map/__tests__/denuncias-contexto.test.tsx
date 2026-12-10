@@ -1,7 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { ReactNode } from 'react';
 
-import { centroDoBairro } from '@/constants/bairros';
 import {
   DenunciasProvider,
   LinhaDenuncia,
@@ -12,7 +11,7 @@ import {
 import { SessaoProvider, useSessao } from '@/contexts/sessao';
 
 import { DENUNCIAS_EXEMPLO } from './fixtures/denuncias';
-import { banco, emitir, linhasDeExemplo, reiniciarBanco } from './fixtures/supabase-falso';
+import { banco, emitir, entrarComo, linhasDeExemplo, reiniciarBanco } from './fixtures/supabase-falso';
 
 jest.mock('@/lib/supabase', () => require('./fixtures/supabase-falso'));
 
@@ -24,7 +23,7 @@ function Provedores({ children }: { children: ReactNode }) {
   );
 }
 
-/** Monta os dois contextos, como as telas veem, e espera a lista chegar. */
+/** Monta os dois contextos, como as telas veem, e espera a sessão e a lista chegarem. */
 async function montar() {
   const hook = await renderHook(() => ({ denuncias: useDenuncias(), sessao: useSessao() }), {
     wrapper: Provedores,
@@ -41,6 +40,8 @@ function novaDenuncia(campos: Partial<NovaDenuncia> = {}): NovaDenuncia {
     numero: '300 ',
     complemento: '',
     bairro: 'Efapi',
+    descricao: '  Degrau de 15 cm ',
+    coordenadas: { latitude: -27.0991, longitude: -52.6756 },
     ...campos,
   };
 }
@@ -52,6 +53,8 @@ const respostaDaFoto = {
 
 beforeEach(() => {
   reiniciarBanco();
+  // A maioria dos cenários parte de alguém já logado, dono da denúncia "1".
+  entrarComo('usuario-da-pessoa');
   jest.spyOn(global, 'fetch').mockResolvedValue(respostaDaFoto);
 });
 
@@ -59,34 +62,145 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('sessão anônima', () => {
-  test('sem sessão guardada, cria uma conta anônima', async () => {
+describe('sessão', () => {
+  /** Monta só a sessão. Sem `manterSessao`, parte de um aparelho sem login. */
+  async function montarSemLogin(manterSessao = false) {
+    if (!manterSessao) banco.sessao = null;
+    const hook = await renderHook(() => useSessao(), { wrapper: Provedores });
+    await waitFor(() => expect(hook.result.current.estado).toBe('pronta'));
+    return hook;
+  }
+
+  test('com sessão guardada, já abre logado e com o perfil da tabela', async () => {
+    banco.perfis['usuario-da-pessoa'] = {
+      nome: 'Ana Souza',
+      telefone: '(49) 9 9999-0000',
+      admin: true,
+      criado_em: '2026-09-14T13:00:00Z',
+    };
+
     const { result } = await montar();
 
     expect(result.current.sessao.usuarioId).toBe('usuario-da-pessoa');
-    expect(banco.sessao).not.toBeNull();
+    expect(result.current.sessao.email).toBe('usuario-da-pessoa@exemplo.com');
+    await waitFor(() => expect(result.current.sessao.perfil?.admin).toBe(true));
+    expect(result.current.sessao.perfil).toEqual({
+      nome: 'Ana Souza',
+      telefone: '(49) 9 9999-0000',
+      admin: true,
+      desde: 'setembro de 2026',
+    });
   });
 
-  test('com sessão guardada, reaproveita a mesma conta', async () => {
-    banco.sessao = { user: { id: 'conta-antiga' } };
-    banco.idAnonimo = 'conta-nova';
+  test('sem perfil na tabela, usa o nome do cadastro e não é admin', async () => {
+    entrarComo('usuario-da-pessoa', { user_metadata: { nome: 'Bia', telefone: '(49) 3322-1100' } });
 
     const { result } = await montar();
 
-    expect(result.current.sessao.usuarioId).toBe('conta-antiga');
+    expect(result.current.sessao.perfil).toEqual({
+      nome: 'Bia',
+      telefone: '(49) 3322-1100',
+      admin: false,
+      desde: 'setembro de 2026',
+    });
   });
 
-  test('se o login anônimo falha, fica em erro e tenta de novo quando pedido', async () => {
-    banco.falharLogin = true;
-    const { result } = await renderHook(() => useSessao(), { wrapper: Provedores });
-    await waitFor(() => expect(result.current.estado).toBe('erro'));
+  test('sem sessão guardada, abre sem login', async () => {
+    const { result } = await montarSemLogin();
+
+    expect(result.current.usuarioId).toBeNull();
+    expect(result.current.perfil).toBeNull();
+  });
+
+  test('conta anônima da versão anterior é desconectada', async () => {
+    entrarComo('anonima', { is_anonymous: true });
+
+    const { result } = await montarSemLogin(true);
+
+    expect(result.current.usuarioId).toBeNull();
+    expect(banco.saidas).toBe(1);
+  });
+
+  test('cadastrar cria a conta com nome e telefone e já entra', async () => {
+    const { result } = await montarSemLogin();
+
+    let resultado;
+    await act(async () => {
+      resultado = await result.current.cadastrar({
+        nome: 'Carla',
+        email: 'carla@exemplo.com',
+        telefone: '(49) 9 8888-7777',
+        senha: 'segredo123',
+      });
+    });
+
+    expect(resultado).toBe('entrou');
+    expect(banco.contas['carla@exemplo.com'].usuario.user_metadata).toEqual({
+      nome: 'Carla',
+      telefone: '(49) 9 8888-7777',
+    });
+    expect(result.current.usuarioId).toBe('id-carla@exemplo.com');
+    expect(result.current.perfil?.nome).toBe('Carla');
+  });
+
+  test('com confirmação de e-mail ligada, o cadastro pede para confirmar e não entra', async () => {
+    banco.exigirConfirmacao = true;
+    const { result } = await montarSemLogin();
+
+    let resultado;
+    await act(async () => {
+      resultado = await result.current.cadastrar({
+        nome: 'Davi',
+        email: 'davi@exemplo.com',
+        telefone: '(49) 9 8888-7777',
+        senha: 'segredo123',
+      });
+    });
+
+    expect(resultado).toBe('confirmar-email');
+    expect(result.current.usuarioId).toBeNull();
+  });
+
+  test('e-mail já cadastrado rejeita com mensagem em português', async () => {
+    const { result } = await montarSemLogin();
+    const dados = { nome: 'Eva', email: 'eva@exemplo.com', telefone: '(49) 9 8888-7777', senha: 'segredo123' };
+    await act(async () => {
+      await result.current.cadastrar(dados);
+      await result.current.sair();
+    });
+
+    await expect(result.current.cadastrar(dados)).rejects.toThrow('Já existe uma conta com este e-mail');
+  });
+
+  test('entrar com senha errada rejeita; com a certa, entra', async () => {
+    const { result } = await montarSemLogin();
+    await act(async () => {
+      await result.current.cadastrar({
+        nome: 'Fábio',
+        email: 'fabio@exemplo.com',
+        telefone: '(49) 9 8888-7777',
+        senha: 'segredo123',
+      });
+      await result.current.sair();
+    });
     expect(result.current.usuarioId).toBeNull();
 
-    banco.falharLogin = false;
-    await act(async () => result.current.tentarDeNovo());
+    await expect(result.current.entrar('fabio@exemplo.com', 'errada')).rejects.toThrow(
+      'E-mail ou senha incorretos'
+    );
+    await act(async () => result.current.entrar('fabio@exemplo.com', 'segredo123'));
 
-    await waitFor(() => expect(result.current.estado).toBe('pronta'));
-    expect(result.current.usuarioId).toBe('usuario-da-pessoa');
+    expect(result.current.usuarioId).toBe('id-fabio@exemplo.com');
+  });
+
+  test('sair desconecta e as denúncias deixam de ser minhas', async () => {
+    const { result } = await montar();
+    expect(result.current.denuncias.minhas).toHaveLength(1);
+
+    await act(async () => result.current.sessao.sair());
+
+    expect(result.current.sessao.usuarioId).toBeNull();
+    expect(result.current.denuncias.minhas).toEqual([]);
   });
 });
 
@@ -179,12 +293,11 @@ describe('registrar', () => {
     return criada as Awaited<ReturnType<typeof hook.result.current.denuncias.registrar>>;
   }
 
-  test('envia só os campos do formulário, aparados, com o centro do bairro', async () => {
+  test('envia só os campos do formulário, aparados, com o ponto escolhido no mapa', async () => {
     const hook = await montar();
 
-    await registrar(hook, novaDenuncia());
+    await registrar(hook, novaDenuncia({ coordenadas: { latitude: -27.1, longitude: -52.67 } }));
 
-    const { latitude, longitude } = centroDoBairro('Efapi');
     expect(banco.inseridas).toEqual([
       {
         problema: 'Calçada quebrada',
@@ -192,11 +305,13 @@ describe('registrar', () => {
         numero: '300',
         complemento: null,
         bairro: 'Efapi',
-        latitude,
-        longitude,
+        latitude: -27.1,
+        longitude: -52.67,
+        descricao: 'Degrau de 15 cm',
         foto_path: null,
       },
     ]);
+    expect(hook.result.current.denuncias.todas[0].descricao).toBe('Degrau de 15 cm');
   });
 
   test('devolve a denúncia do banco, marcada como minha, e a põe no topo', async () => {
@@ -256,12 +371,12 @@ describe('registrar', () => {
     expect(hook.result.current.denuncias.todas).toHaveLength(2);
   });
 
-  test('sem sessão, não tenta registrar', async () => {
-    banco.falharLogin = true;
+  test('sem login, não tenta registrar', async () => {
+    banco.sessao = null;
     const { result } = await renderHook(() => useDenuncias(), { wrapper: Provedores });
     await waitFor(() => expect(result.current.estado).toBe('pronto'));
 
-    await expect(result.current.registrar(novaDenuncia())).rejects.toThrow('Ainda conectando');
+    await expect(result.current.registrar(novaDenuncia())).rejects.toThrow('Entre na sua conta');
     expect(banco.inseridas).toEqual([]);
   });
 });
@@ -324,6 +439,69 @@ describe('atualização ao vivo', () => {
     await act(async () => unmount());
 
     expect(banco.canaisRemovidos).toBe(1);
+  });
+});
+
+describe('andamento pela prefeitura', () => {
+  function hojeNoAparelho() {
+    const agora = new Date();
+    return [
+      agora.getFullYear(),
+      String(agora.getMonth() + 1).padStart(2, '0'),
+      String(agora.getDate()).padStart(2, '0'),
+    ].join('-');
+  }
+
+  test('avançar marca a próxima etapa com a data de hoje', async () => {
+    banco.admin = true;
+    const { result } = await montar();
+
+    await act(async () => result.current.denuncias.avancarEtapa('2'));
+    expect(banco.atualizadas).toEqual([{ id: 2, valores: { vistoria_em: hojeNoAparelho() } }]);
+    expect(result.current.denuncias.buscar('2')?.historico[1].concluida).toBe(true);
+
+    await act(async () => result.current.denuncias.avancarEtapa('2'));
+    expect(banco.atualizadas[1].valores).toEqual({ obra_iniciada_em: hojeNoAparelho() });
+    expect(result.current.denuncias.buscar('2')?.status).toBe('execucao');
+  });
+
+  test('desfazer limpa só a última etapa marcada', async () => {
+    banco.admin = true;
+    const { result } = await montar();
+
+    await act(async () => result.current.denuncias.desfazerEtapa('1'));
+
+    expect(banco.atualizadas).toEqual([{ id: 1, valores: { obra_concluida_em: null } }]);
+    expect(result.current.denuncias.buscar('1')?.status).toBe('execucao');
+  });
+
+  test('com tudo concluído, avançar não faz nada; sem etapas, desfazer também não', async () => {
+    banco.admin = true;
+    const { result } = await montar();
+
+    await act(async () => {
+      await result.current.denuncias.avancarEtapa('1');
+      await result.current.denuncias.desfazerEtapa('2');
+    });
+
+    expect(banco.atualizadas).toEqual([]);
+  });
+
+  test('conta sem permissão é recusada com mensagem clara', async () => {
+    const { result } = await montar();
+
+    await expect(result.current.denuncias.avancarEtapa('2')).rejects.toThrow(
+      'Só a equipe da prefeitura pode atualizar o andamento'
+    );
+    expect(result.current.denuncias.buscar('2')?.status).toBe('analise');
+  });
+
+  test('falha de rede rejeita pedindo para conferir a internet', async () => {
+    banco.admin = true;
+    banco.falharAtualizacao = true;
+    const { result } = await montar();
+
+    await expect(result.current.denuncias.avancarEtapa('2')).rejects.toThrow('Confira a internet');
   });
 });
 

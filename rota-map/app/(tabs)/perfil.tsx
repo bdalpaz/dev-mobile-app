@@ -9,20 +9,26 @@ import { MenuList } from '@/components/molecules/MenuList';
 import { ProfileIdentity } from '@/components/molecules/ProfileIdentity';
 import { StatTiles } from '@/components/molecules/StatTiles';
 import { AppScreen } from '@/components/organisms/AppScreen';
-import { USUARIO } from '@/constants/denuncias';
 import { Espaco } from '@/constants/rotamap';
 import { contarPorStatus, useDenuncias } from '@/contexts/denuncias';
+import { useSessao } from '@/contexts/sessao';
 
 export default function Perfil() {
   const router = useRouter();
   const { minhas, estado, recarregar } = useDenuncias();
+  const { perfil, email, sair } = useSessao();
   const bairros = new Set(minhas.map((denuncia) => denuncia.bairro)).size;
 
   return (
     <AppScreen>
       <Title>PERFIL</Title>
 
-      <ProfileIdentity nome={USUARIO.nome} email={USUARIO.email} desde={USUARIO.desde} />
+      <ProfileIdentity
+        nome={perfil?.nome || 'Sem nome'}
+        email={email ?? ''}
+        desde={perfil?.desde ?? ''}
+        admin={perfil?.admin}
+      />
 
       <View style={styles.bloco}>
         <SectionTitle>Minha contribuição</SectionTitle>
@@ -49,7 +55,8 @@ export default function Perfil() {
         />
       </View>
 
-      <PrimaryButton title="SAIR" onPress={() => router.replace('/(auth)/login')} />
+      {/* Ao sair, as rotas protegidas levam de volta ao login. */}
+      <PrimaryButton title="SAIR" onPress={sair} />
     </AppScreen>
   );
 }

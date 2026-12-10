@@ -24,6 +24,5 @@ jest.mock('@expo/vector-icons', () => {
 
   return {
     Feather: criarConjunto('Feather'),
-    AntDesign: criarConjunto('AntDesign'),
   };
 });
