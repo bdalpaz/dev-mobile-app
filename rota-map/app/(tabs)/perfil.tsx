@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '@/components/atoms/PrimaryButton';
 import { SectionTitle } from '@/components/atoms/SectionTitle';
 import { Title } from '@/components/atoms/Title';
+import { DataState } from '@/components/molecules/DataState';
 import { MenuList } from '@/components/molecules/MenuList';
 import { ProfileIdentity } from '@/components/molecules/ProfileIdentity';
 import { StatTiles } from '@/components/molecules/StatTiles';
@@ -14,7 +15,7 @@ import { contarPorStatus, useDenuncias } from '@/contexts/denuncias';
 
 export default function Perfil() {
   const router = useRouter();
-  const { minhas } = useDenuncias();
+  const { minhas, estado, recarregar } = useDenuncias();
   const bairros = new Set(minhas.map((denuncia) => denuncia.bairro)).size;
 
   return (
@@ -25,6 +26,7 @@ export default function Perfil() {
 
       <View style={styles.bloco}>
         <SectionTitle>Minha contribuição</SectionTitle>
+        <DataState estado={estado} onTentarDeNovo={recarregar} />
         <StatTiles
           dados={[
             { valor: minhas.length, rotulo: 'Denúncias\nenviadas' },

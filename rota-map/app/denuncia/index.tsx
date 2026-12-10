@@ -35,6 +35,9 @@ export default function NovaDenuncia() {
   /** URI local da foto (câmera ou galeria). Só em memória até existir backend. */
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [erros, setErros] = useState<Erros>({});
+  const [enviando, setEnviando] = useState(false);
+  /** Falha do servidor (rede, foto). Diferente dos erros de campo: não some ao editar. */
+  const [falhaEnvio, setFalhaEnvio] = useState<string | null>(null);
 
   /** Corrigir um campo apaga o erro dele; os outros esperam o próximo envio. */
   function limparErro(campo: Campo) {
@@ -51,13 +54,21 @@ export default function NovaDenuncia() {
     limparErro('bairro');
   }
 
-  function concluir() {
+  async function concluir() {
+    if (enviando) return;
     const encontrados = validar(bairro, campos);
     setErros(encontrados);
+    setFalhaEnvio(null);
     if (Object.keys(encontrados).length > 0 || !bairro) return;
 
-    const denuncia = registrar({ ...campos, bairro, fotoUri: fotoUri ?? undefined });
-    router.replace({ pathname: '/denuncia/sucesso', params: { id: denuncia.id } });
+    setEnviando(true);
+    try {
+      const denuncia = await registrar({ ...campos, bairro, fotoUri: fotoUri ?? undefined });
+      router.replace({ pathname: '/denuncia/sucesso', params: { id: denuncia.id } });
+    } catch (erro) {
+      setFalhaEnvio(erro instanceof Error ? erro.message : 'Não foi possível registrar a denúncia.');
+      setEnviando(false);
+    }
   }
 
   const quantidadeErros = Object.keys(erros).length;
@@ -88,7 +99,8 @@ export default function NovaDenuncia() {
               : `Faltam ${quantidadeErros} informações para enviar.`}
           </ErrorText>
         ) : null}
-        <PrimaryButton title="CONCLUIR" onPress={concluir} />
+        {falhaEnvio ? <ErrorText style={styles.resumo}>{falhaEnvio}</ErrorText> : null}
+        <PrimaryButton title={enviando ? 'ENVIANDO…' : 'CONCLUIR'} onPress={concluir} disabled={enviando} />
       </View>
     </AppScreen>
   );

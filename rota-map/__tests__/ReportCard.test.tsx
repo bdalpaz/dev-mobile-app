@@ -1,11 +1,13 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { ReportCard } from '@/components/molecules/ReportCard';
-import { DENUNCIAS_INICIAIS, Denuncia } from '@/constants/denuncias';
+import type { Denuncia } from '@/constants/denuncias';
+
+import { DENUNCIAS_EXEMPLO } from './fixtures/denuncias';
 
 // Montada com spread para continuar compilando se `Denuncia` ganhar campos.
 const DENUNCIA: Denuncia = {
-  ...DENUNCIAS_INICIAIS[0],
+  ...DENUNCIAS_EXEMPLO[0],
   problema: 'Falta de rampa',
   rua: 'Rua Marechal Deodoro',
   numero: '1991',

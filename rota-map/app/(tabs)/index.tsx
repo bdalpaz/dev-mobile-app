@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/atoms/PrimaryButton';
+import { DataState } from '@/components/molecules/DataState';
 import { NeighborhoodSelect } from '@/components/molecules/NeighborhoodSelect';
 import { StatTiles } from '@/components/molecules/StatTiles';
 import { AppScreen } from '@/components/organisms/AppScreen';
@@ -12,7 +13,7 @@ import { contarPorStatus, useDenuncias } from '@/contexts/denuncias';
 
 export default function Mapa() {
   const router = useRouter();
-  const { todas } = useDenuncias();
+  const { todas, estado, recarregar } = useDenuncias();
   const [bairro, setBairro] = useState<string | null>(null);
 
   const noBairro = bairro
@@ -23,7 +24,7 @@ export default function Mapa() {
     <AppScreen>
       <View style={styles.bloco}>
         <NeighborhoodSelect value={bairro} onChange={setBairro} />
-        {bairro ? (
+        {bairro && estado === 'pronto' ? (
           <Text style={styles.aviso}>
             {noBairro === 0
               ? `Nenhuma denúncia registrada em ${bairro}. Seja a primeira pessoa a apontar um problema.`
@@ -31,6 +32,8 @@ export default function Mapa() {
           </Text>
         ) : null}
       </View>
+
+      <DataState estado={estado} onTentarDeNovo={recarregar} />
 
       {/* O mapa mostra a cidade inteira; o bairro escolhido só muda o enquadramento. */}
       <MapaDenuncias denuncias={todas} bairro={bairro} style={styles.mapa} />

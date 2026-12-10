@@ -31,7 +31,7 @@ export default function Sobre() {
           dados={[
             { rotulo: 'Versão', valor: versao },
             { rotulo: 'Cidade', valor: 'Chapecó (SC)' },
-            { rotulo: 'Situação', valor: 'Demonstração, com dados fictícios' },
+            { rotulo: 'Situação', valor: 'Demonstração acadêmica' },
           ]}
         />
       </Card>

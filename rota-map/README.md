@@ -4,9 +4,11 @@ Aplicativo para apontar barreiras de acessibilidade nas ruas de Chapecó (SC),
 como calçada obstruída, falta de rampa, piso tátil interrompido ou semáforo sem
 sinal sonoro, e acompanhar cada denúncia até a obra concluída.
 
-Esta versão é uma **maquete executável**. Todas as telas funcionam, mas não há
-backend: os dados de exemplo ficam em `constants/denuncias.ts` e as denúncias
-novas ficam em memória enquanto o app está aberto.
+As denúncias ficam no **Supabase**: todo celular vê o mesmo mapa, as fotos
+ficam no servidor e uma denúncia nova aparece nos outros aparelhos na hora.
+Não há tela de login de verdade: cada aparelho ganha uma conta anônima
+invisível, que separa "minhas denúncias" das outras. As telas de login,
+cadastro e perfil continuam como maquete, com dados fictícios.
 
 ## Rodar
 
@@ -47,12 +49,21 @@ app/                  rotas (Expo Router, roteamento por arquivo)
 components/
   atoms/              peças indivisíveis (botão, campo, selo…)
   molecules/          combinações com uma função (formulário, card de denúncia…)
-  organisms/          cascos de tela (AppScreen, AuthLayout, AppHeader)
+  organisms/          cascos de tela e o mapa (AppScreen, MapaDenuncias…)
 constants/
   rotamap.ts          cores, fontes, espaçamentos e alvo de toque
-  denuncias.ts        tipos e dados de exemplo
+  denuncias.ts        tipo da denúncia e rótulos das situações
+  bairros.ts          bairros de Chapecó e o centro de cada um
 contexts/
-  denuncias.tsx       estado das denúncias compartilhado entre as telas
+  sessao.tsx          conta anônima do aparelho
+  denuncias.tsx       denúncias do Supabase, compartilhadas entre as telas
+lib/
+  supabase.ts         cliente do Supabase
+utils/
+  validacao.ts        regras dos formulários de login e cadastro
+supabase/
+  schema.sql          tabela, regras de acesso, bucket de fotos e exemplos
+__tests__/            testes (Jest + Testing Library), com um Supabase falso
 ```
 
 Os componentes seguem Atomic Design. A interface parte do frame de 430 × 932 do
@@ -66,12 +77,23 @@ situação das denúncias indicada por ícone e texto (não só cor) e descriç�
 leitores de tela em botões, campos e imagens. As decisões estão comentadas nos
 componentes em `components/atoms`.
 
-## Ligar a um backend
+## Backend (Supabase)
 
-O formato dos objetos em `constants/denuncias.ts` é o contrato que as telas
-consomem. Para trocar os dados fictícios por uma API, basta mudar
-`contexts/denuncias.tsx`: `registrar` vira o envio da denúncia e `todas` a
-resposta da listagem. As telas não precisam mudar.
+- **Conexão:** `.env` traz a URL do projeto e a chave *publishable*. As duas
+  são públicas por definição; quem protege os dados são as regras do banco.
+  Nunca coloque ali a *secret key* nem a senha do banco.
+- **Banco:** `supabase/schema.sql` cria a tabela `denuncias`, o bucket `fotos`,
+  as regras de acesso (qualquer pessoa vê o mapa; cada aparelho só registra em
+  nome próprio e só envia foto para a própria pasta) e as seis denúncias de
+  exemplo. Para montar um projeto novo, cole o arquivo em *SQL Editor* e rode.
+  No painel, ligue também *Authentication → Sign In / Providers → Allow
+  anonymous sign-ins*.
+- **Andamento das denúncias:** a situação sai das datas. Para simular a
+  prefeitura, abra a tabela `denuncias` no *Table Editor* e preencha
+  `vistoria_em`, `obra_iniciada_em` ou `obra_concluida_em`; o app atualiza ao
+  vivo.
+- **No app:** `lib/supabase.ts` cria o cliente, `contexts/sessao.tsx` garante a
+  conta anônima e `contexts/denuncias.tsx` lê, grava e escuta as mudanças.
 
 ## Tecnologias
 

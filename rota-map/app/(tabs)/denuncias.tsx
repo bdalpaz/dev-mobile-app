@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/atoms/Card';
 import { Title } from '@/components/atoms/Title';
+import { DataState } from '@/components/molecules/DataState';
 import { ReportCard } from '@/components/molecules/ReportCard';
 import { FiltroStatus, StatusFilter } from '@/components/molecules/StatusFilter';
 import { AppScreen } from '@/components/organisms/AppScreen';
@@ -12,7 +13,7 @@ import { useDenuncias } from '@/contexts/denuncias';
 
 export default function Denuncias() {
   const router = useRouter();
-  const { minhas } = useDenuncias();
+  const { minhas, estado, recarregar } = useDenuncias();
   const [filtro, setFiltro] = useState<FiltroStatus>(null);
 
   const lista = useMemo(
@@ -25,12 +26,16 @@ export default function Denuncias() {
       <Title>MINHAS DENÚNCIAS</Title>
       <View style={styles.bloco}>
         <StatusFilter value={filtro} onChange={setFiltro} />
-        <Text style={styles.contagem}>
-          {lista.length === 1 ? '1 denúncia' : `${lista.length} denúncias`}
-        </Text>
+        {estado === 'pronto' ? (
+          <Text style={styles.contagem}>
+            {lista.length === 1 ? '1 denúncia' : `${lista.length} denúncias`}
+          </Text>
+        ) : null}
       </View>
 
-      {lista.length === 0 ? (
+      {estado !== 'pronto' ? (
+        <DataState estado={estado} onTentarDeNovo={recarregar} />
+      ) : lista.length === 0 ? (
         <Card>
           <Text style={styles.vazio}>
             {filtro ? 'Nenhuma denúncia sua nesta situação.' : 'Você ainda não registrou denúncias.'}

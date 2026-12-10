@@ -1,11 +1,14 @@
 import { Stack } from 'expo-router';
 
 import { DenunciasProvider } from '@/contexts/denuncias';
+import { SessaoProvider } from '@/contexts/sessao';
 
 export default function RootLayout() {
   return (
-    <DenunciasProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-    </DenunciasProvider>
+    <SessaoProvider>
+      <DenunciasProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </DenunciasProvider>
+    </SessaoProvider>
   );
 }
